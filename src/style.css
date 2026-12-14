@@ -706,3 +706,11 @@ footer {
   .plan-grid { grid-template-columns: 1fr; }
   .editor-toolbar { grid-template-columns: 1fr; }
 }
+
+/* PDF editor toolbar additions */
+.editor-toolstrip { display:flex; flex-wrap:wrap; gap:8px; padding:10px; margin-bottom:8px; border:1px solid var(--line); border-radius:10px; background:#f8f9fc; }
+.active-editor-tool { background:#1e2330 !important; color:#fff !important; border-color:#1e2330 !important; }
+.editor-upload-tool { position:relative; overflow:hidden; cursor:pointer; }
+.editor-upload-tool input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; }
+.editor-hint { margin:0 0 12px; color:var(--muted); font-size:12px; }
+.editor-mark { min-width:12px; min-height:12px; }

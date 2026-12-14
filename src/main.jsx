@@ -147,6 +147,7 @@ function App() {
   const [imgMargin, setImgMargin] = useState('0');
 
   const [editorText, setEditorText] = useState('');
+  const [editorMode, setEditorMode] = useState('text');
   const [editorFontSize, setEditorFontSize] = useState(22);
   const [editorColor, setEditorColor] = useState('#1e2330');
   const [editorMarks, setEditorMarks] = useState([]);
@@ -376,7 +377,8 @@ function App() {
   };
 
   const addEditorMarkAt = (event) => {
-    if (!editorText.trim() || !editorViewport) return;
+    if (!editorViewport) return;
+    if (editorMode === 'text' && !editorText.trim()) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width;
     const y = (event.clientY - rect.top) / rect.height;
@@ -384,7 +386,7 @@ function App() {
       ...items,
       {
         id: Date.now() + Math.random(),
-        type: 'text',
+        type: editorMode,
         page: editorPage,
         x,
         y,
@@ -450,7 +452,16 @@ function App() {
         for (const m of marks) {
           const px = m.x * first.width;
           const py = m.y * first.height;
-          if (m.type === 'image') {
+          if (m.type === 'whiteout' || m.type === 'highlight' || m.type === 'shape') {
+            const w = m.type === 'shape' ? 150 : 170;
+            const h = m.type === 'shape' ? 70 : 34;
+            ctx.save();
+            ctx.globalAlpha = m.type === 'highlight' ? 0.32 : 1;
+            ctx.fillStyle = m.type === 'whiteout' ? '#ffffff' : (m.type === 'highlight' ? '#ffeb3b' : 'rgba(37,99,235,0.12)');
+            ctx.fillRect(px, py, w, h);
+            if (m.type === 'shape') { ctx.strokeStyle = m.color || '#2563eb'; ctx.lineWidth = 2; ctx.strokeRect(px, py, w, h); }
+            ctx.restore();
+          } else if (m.type === 'image') {
             await new Promise((res) => {
               const img = new Image();
               img.onload = () => {
@@ -1050,6 +1061,15 @@ function App() {
 
                 {active === 'editor' ? (
                   <div>
+                    <div className="editor-toolstrip" aria-label="PDF editing tools">
+                      {[['text','Text'],['highlight','Highlight'],['whiteout','Whiteout'],['shape','Rectangle']].map(([mode,label]) => (
+                        <button key={mode} type="button" className={`mini-btn ${editorMode === mode ? 'active-editor-tool' : ''}`} onClick={() => setEditorMode(mode)}>{label}</button>
+                      ))}
+                      <label className="mini-btn editor-upload-tool">Image / Signature<input type="file" accept="image/png,image/jpeg" onChange={handleAddEditorImage} /></label>
+                      <button type="button" className="mini-btn" disabled={!editorMarks.length} onClick={() => setEditorMarks(items => items.slice(0,-1))}>Undo</button>
+                      <button type="button" className="mini-btn" disabled={!editorMarks.length} onClick={() => setEditorMarks([])}>Clear all</button>
+                    </div>
+                    <p className="editor-hint">Choose a tool, then click on the PDF page to place it. Click an existing mark to remove it.</p>
                     <div className="editor-toolbar">
                       <label className="field" style={{ marginTop: 0 }}>
                         {lang === 'hi' ? 'टेक्स्ट लिखें (पेज पर क्लिक करके लगाएँ)' : 'Text to place (click page below)'}
@@ -1123,6 +1143,10 @@ function App() {
                                 top: `${m.y * 100}%`,
                                 fontSize: `${m.fontSize}px`,
                                 color: m.color,
+                                width: ['whiteout','highlight','shape'].includes(m.type) ? (m.type === 'shape' ? 150 : 170) : undefined,
+                                height: ['whiteout','highlight','shape'].includes(m.type) ? (m.type === 'shape' ? 70 : 34) : undefined,
+                                background: m.type === 'whiteout' ? '#fff' : m.type === 'highlight' ? 'rgba(255,235,59,.45)' : m.type === 'shape' ? 'rgba(37,99,235,.08)' : undefined,
+                                border: m.type === 'shape' ? '2px solid #2563eb' : undefined,
                               }}
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -1130,7 +1154,7 @@ function App() {
                               }}
                               title="Click to remove"
                             >
-                              {m.type === 'image' ? <img src={m.dataUrl} width={m.imgWidth} alt="" /> : m.text}
+                              {m.type === 'image' ? <img src={m.dataUrl} width={m.imgWidth} alt="" /> : m.type === 'text' ? m.text : ''}
                             </span>
                           ))}
                       {editorLoading && <div style={{ padding: 20, textAlign: 'center' }}>Rendering page…</div>}
